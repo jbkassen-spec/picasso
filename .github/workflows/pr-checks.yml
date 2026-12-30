@@ -1,0 +1,38 @@
+name: PR checks
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  title:
+    name: PR title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require a Conventional Commit title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! grep -qE '^(feat|fix|perf|refactor|docs|test|build|ci|chore|style|revert)(\([a-z0-9-]+\))?!?: .+' <<< "$TITLE"; then
+            echo "::error::Use a title such as: fix(crop): keep the chosen ratio (OFF-123)"
+            exit 1
+          fi
+
+  issue:
+    name: Verify linked issue
+    # Dependabot cannot know the Linear key.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require a Linear or GitHub issue
+        env:
+          TEXT: ${{ github.event.pull_request.title }} ${{ github.event.pull_request.body }}
+        run: |
+          if ! grep -qE '(OFF-[0-9]+|#[0-9]+)' <<< "$TEXT"; then
+            echo "::error::Mention the issue, for example: Fixes OFF-123"
+            exit 1
+          fi
