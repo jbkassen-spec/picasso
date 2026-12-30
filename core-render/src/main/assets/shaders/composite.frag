@@ -19,17 +19,17 @@ vec3 softLight(vec3 b, vec3 s) {
     return mix(b - (1.0 - 2.0 * s) * b * (1.0 - b), b + (2.0 * s - 1.0) * (d - b), step(0.5, s));
 }
 
+// Plain ifs with one exit: some drivers lose the caller's values after a return inside a switch.
 vec3 blend(vec3 b, vec3 s) {
-    switch (uBlend) {
-        case 1: return b * s;
-        case 2: return b + s - b * s;
-        case 3: return mix(2.0 * b * s, 1.0 - 2.0 * (1.0 - b) * (1.0 - s), step(0.5, b));
-        case 4: return min(b, s);
-        case 5: return max(b, s);
-        case 6: return min(b + s, 1.0);
-        case 7: return softLight(b, s);
-        default: return s;
-    }
+    vec3 r = s;
+    if (uBlend == 1) r = b * s;
+    else if (uBlend == 2) r = b + s - b * s;
+    else if (uBlend == 3) r = mix(2.0 * b * s, 1.0 - 2.0 * (1.0 - b) * (1.0 - s), step(0.5, b));
+    else if (uBlend == 4) r = min(b, s);
+    else if (uBlend == 5) r = max(b, s);
+    else if (uBlend == 6) r = min(b + s, 1.0);
+    else if (uBlend == 7) r = softLight(b, s);
+    return r;
 }
 
 void main() {

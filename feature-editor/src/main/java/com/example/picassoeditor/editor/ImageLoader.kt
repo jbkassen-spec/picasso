@@ -48,8 +48,11 @@ class ImageLoader(private val context: Context) {
         }
     }
 
-    private fun <T> open(uri: Uri, read: (InputStream) -> T): T =
-        context.contentResolver.openInputStream(uri)?.use(read) ?: throw IOException("The picture could not be opened")
+    private fun <T> open(uri: Uri, read: (InputStream) -> T): T {
+        val stream = context.contentResolver.openInputStream(uri) ?: throw IOException("The picture could not be opened")
+        // [read] may return null: decoding only the size always does.
+        return stream.use(read)
+    }
 
     private fun orientation(uri: Uri): Int = try {
         open(uri) { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }

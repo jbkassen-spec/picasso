@@ -24,7 +24,7 @@
 - Every edit must be undoable. A document edit goes through `edit {}` or a tool session; a mask edit pushes a `MaskCommand`.
 - Preview and export share `Compositor`. Make effect sizes relative to the image, never fixed in pixels.
 - Texture row 0 is the top of the picture everywhere. Only `present.frag` drawing to the window is flipped.
-- `BlendMode` order must match the `switch` in `composite.frag`.
+- `BlendMode` order must match the numbers in `composite.frag`.
 - User-facing text uses short, plain sentences.
 
 ## Workflow

@@ -65,6 +65,18 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           script: ./gradlew connectedDebugAndroidTest --stacktrace
+      - name: List the failed tests
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+          for path in glob.glob("**/build/outputs/androidTest-results/**/*.xml", recursive=True):
+              for case in ET.parse(path).iter("testcase"):
+                  for failure in case.iter("failure"):
+                      print(f"FAILED {case.get('classname')}.{case.get('name')}")
+                      print("\n".join((failure.text or failure.get("message") or "").splitlines()[:12]))
+          PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

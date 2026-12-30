@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import android.os.SystemClock
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -16,9 +17,7 @@ import com.example.picassoeditor.model.Transform
 import com.example.picassoeditor.model.Vec2
 import java.io.File
 import kotlin.math.abs
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,12 +40,14 @@ class EditorFlowTest {
         return result!!.getOrThrow()
     }
 
-    private fun waitFor(what: String, condition: (EditorState) -> Boolean): EditorState = runBlocking {
-        try {
-            withTimeout(60_000) { vm.state.first(condition) }
-        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-            throw AssertionError("Timed out waiting for $what in ${vm.state.value}", e)
+    /** Polls, because painting changes mask pixels in place without always publishing a new state. */
+    private fun waitFor(what: String, condition: (EditorState) -> Boolean): EditorState {
+        val end = SystemClock.elapsedRealtime() + 60_000
+        while (SystemClock.elapsedRealtime() < end) {
+            main { vm.state.value.takeIf(condition) }?.let { return it }
+            Thread.sleep(20)
         }
+        throw AssertionError("Timed out waiting for $what in ${vm.state.value}")
     }
 
     private val doc: Document get() = vm.state.value.doc!!
@@ -97,7 +98,7 @@ class EditorFlowTest {
             vm.endStroke()
         }
         waitFor("the stroke") { it.canUndo && it.doc!!.layer(id)!!.mask!!.alphaAt(100, 100) == 0 }
-        runBlocking { withTimeout(10_000) { while (!main { vm.undoReady }) kotlinx.coroutines.delay(20) } }
+        waitFor("the stroke to be recorded") { vm.undoReady }
         assertNear(Color.RED, pixel(200, 150))
         assertNear(Color.GREEN, pixel(200, 80))
 
